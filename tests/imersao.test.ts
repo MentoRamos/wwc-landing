@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IMERSAO_CHECKOUT_URL, imersaoCtaHref } from '@/lib/imersao';
 import { commentMask } from './helpers/source';
 
@@ -23,6 +23,10 @@ const OG_IMAGE_PATH = join(process.cwd(), 'app/imersao/opengraph-image.tsx');
 const STICKY_PATH = join(process.cwd(), 'components/imersao/StickyBuyBar.tsx');
 const META_PIXEL_PATH = join(process.cwd(), 'components/MetaPixel.tsx');
 const ANALYTICS_PATH = join(process.cwd(), 'components/imersao/ImersaoAnalytics.tsx');
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 const page = () => readFileSync(PAGE_PATH, 'utf8');
 const ogImage = () => readFileSync(OG_IMAGE_PATH, 'utf8');
 const stickyBar = () => readFileSync(STICKY_PATH, 'utf8');
@@ -95,6 +99,10 @@ describe('/imersao', () => {
   });
 
   it('sends every CTA to the live Kiwify checkout for the R$ 97 ticket', () => {
+    // Pinned before sales close (28/10/2026); after it the CTA is #ingresso,
+    // which imersao-sales-close.test.ts covers.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-20T12:00:00-03:00'));
     expect(IMERSAO_CHECKOUT_URL).toBe('https://pay.kiwify.com.br/GpEp0dI');
     expect(imersaoCtaHref()).toBe('https://pay.kiwify.com.br/GpEp0dI');
   });
