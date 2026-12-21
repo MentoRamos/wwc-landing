@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   IMERSAO_CHECKOUT_URL,
   IMERSAO_SALES_CLOSE_AT,
@@ -22,6 +22,18 @@ const ANALYTICS_PATH = join(process.cwd(), 'components/imersao/ImersaoAnalytics.
 const page = () => readFileSync(PAGE_PATH, 'utf8');
 const stickyBar = () => readFileSync(STICKY_PATH, 'utf8');
 const analytics = () => readFileSync(ANALYTICS_PATH, 'utf8');
+
+/** The no-argument calls read the clock, so pin it: before 28/10/2026 these
+ *  tests depended on the day they ran and broke once the event started. */
+const BEFORE_CLOSE = new Date('2026-10-20T12:00:00-03:00');
+const AFTER_CLOSE = new Date('2026-11-01T00:00:00-03:00');
+function pinClock(at: Date) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(at);
+}
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('IMERSAO_SALES_CLOSE_AT', () => {
   it('is Wednesday 28/10/2026, 19h30 America/Sao_Paulo (-03:00)', () => {
@@ -55,8 +67,11 @@ describe('imersaoSalesOpen', () => {
     expect(imersaoSalesOpen(new Date('2026-11-01T00:00:00-03:00'))).toBe(false);
   });
 
-  it('defaults to the real current time when called with no argument (test runs before 28/10/2026)', () => {
+  it('defaults to the current time when called with no argument', () => {
+    pinClock(BEFORE_CLOSE);
     expect(imersaoSalesOpen()).toBe(true);
+    pinClock(AFTER_CLOSE);
+    expect(imersaoSalesOpen()).toBe(false);
   });
 });
 
@@ -70,8 +85,11 @@ describe('imersaoCtaHref (sales close)', () => {
     expect(imersaoCtaHref(new Date('2026-11-01T00:00:00-03:00'))).toBe('#ingresso');
   });
 
-  it('defaults to the real current time when called with no argument', () => {
+  it('defaults to the current time when called with no argument', () => {
+    pinClock(BEFORE_CLOSE);
     expect(imersaoCtaHref()).toBe(IMERSAO_CHECKOUT_URL);
+    pinClock(AFTER_CLOSE);
+    expect(imersaoCtaHref()).toBe('#ingresso');
   });
 });
 
